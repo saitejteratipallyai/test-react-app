@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Git Push + PR Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 20px 30px;
+      overflow: hidden;
+    }
+    .header {
+      color: #58a6ff;
+      font-size: 11px;
+      margin-bottom: 8px;
+      opacity: 0.5;
+    }
+    #terminal {
+      height: calc(100vh - 50px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #terminal::-webkit-scrollbar { display: none; }
+    .line {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 0.15s, transform 0.15s;
+      min-height: 1.6em;
+    }
+    .line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    /* Colors */
+    .green { color: #3fb950; }
+    .red { color: #f85149; }
+    .yellow { color: #d29922; }
+    .blue { color: #58a6ff; }
+    .cyan { color: #56d4dd; }
+    .purple { color: #bc8cff; }
+    .orange { color: #f0883e; }
+    .dim { color: #6e7681; }
+    .bold { font-weight: 700; }
+    .box-line { color: #58a6ff; }
+    .white { color: #f0f6fc; }
+    .link { color: #58a6ff; text-decoration: underline; }
+    .separator { color: #30363d; }
+    .success-bg {
+      background: #0d2818;
+      color: #3fb950;
+      padding: 2px 6px;
+      border-radius: 3px;
+      display: inline;
+    }
+    .diff-add { color: #3fb950; background: #0d2818; }
+    .diff-del { color: #f85149; background: #2d1013; }
+  </style>
+</head>
+<body>
+  <div class="header">TERMINAL — bug-fix-verification-agent</div>
+  <div id="terminal"></div>
+
+  <script>
+    const terminal = document.getElementById('terminal');
+
+    const lines = [
+      // === SECTION 1: Git Init & Commit ===
+      { text: '$ cd bug-fix-verification-agent', cls: 'bold green', delay: 0 },
+      { text: '', delay: 300 },
+      { text: '$ git status', cls: 'bold green', delay: 400 },
+      { text: 'On branch main', cls: '', delay: 300 },
+      { text: '', delay: 100 },
+      { text: 'Changes to be committed:', cls: '', delay: 150 },
+      { text: '  new file:   package.json', cls: 'green', delay: 80 },
+      { text: '  new file:   tsconfig.json', cls: 'green', delay: 60 },
+      { text: '  new file:   src/extension.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/config.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/test-generator.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/test-runner.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/visual-analyzer.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/verification-pipeline.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/lib/github-integration.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/commands/verify-fix.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/commands/verify-from-pr.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   src/webview/results-panel.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   scripts/verify.ts', cls: 'green', delay: 60 },
+      { text: '  new file:   .github/workflows/verify-bug-fix.yml', cls: 'green', delay: 60 },
+      { text: '  new file:   README.md', cls: 'green', delay: 60 },
+      { text: '', delay: 200 },
+      { text: ' 15 files changed, 2847 insertions(+)', cls: 'green', delay: 300 },
+      { text: '', delay: 400 },
+
+      // Commit
+      { text: '$ git commit -m "feat: Bug Fix Verification Agent v1.0.0"', cls: 'bold green', delay: 500 },
+      { text: '', delay: 300 },
+      { text: '[main (root-commit) a3f7c21] feat: Bug Fix Verification Agent v1.0.0', cls: '', delay: 400 },
+      { text: ' 15 files changed, 2847 insertions(+)', cls: '', delay: 200 },
+      { text: '', delay: 500 },
+
+      // === SECTION 2: Create GitHub Repo ===
+      { text: '━━━ Creating GitHub Repository ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '$ gh repo create bug-fix-verification-agent --public --source=. --push', cls: 'bold green', delay: 500 },
+      { text: '', delay: 600 },
+      { text: '✓ Created repository saitejteratipally/bug-fix-verification-agent on GitHub', cls: 'green', delay: 500 },
+      { text: '✓ Added remote https://github.com/saitejteratipally/bug-fix-verification-agent.git', cls: 'green', delay: 300 },
+      { text: '', delay: 300 },
+      { text: 'Enumerating objects: 28, done.', cls: 'dim', delay: 200 },
+      { text: 'Counting objects: 100% (28/28), done.', cls: 'dim', delay: 200 },
+      { text: 'Delta compression using up to 10 threads', cls: 'dim', delay: 150 },
+      { text: 'Compressing objects: 100% (24/24), done.', cls: 'dim', delay: 200 },
+      { text: 'Writing objects: 100% (28/28), 18.52 KiB | 9.26 MiB/s, done.', cls: 'dim', delay: 200 },
+      { text: 'Total 28 (delta 2), reused 0 (delta 0), pack-reused 0', cls: 'dim', delay: 150 },
+      { text: '', delay: 200 },
+      { text: 'To https://github.com/saitejteratipally/bug-fix-verification-agent.git', cls: '', delay: 200 },
+      { text: ' * [new branch]      main -> main', cls: 'green', delay: 200 },
+      { text: "branch 'main' set up to track 'origin/main'.", cls: 'dim', delay: 200 },
+      { text: '', delay: 300 },
+      { text: '✓ Pushed commits to https://github.com/saitejteratipally/bug-fix-verification-agent.git', cls: 'green', delay: 400 },
+      { text: '', delay: 600 },
+
+      // === SECTION 3: Create Bug Branch ===
+      { text: '━━━ Simulating Bug Fix PR Flow ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '$ git checkout -b fix/counter-reset-bug', cls: 'bold green', delay: 400 },
+      { text: "Switched to a new branch 'fix/counter-reset-bug'", cls: '', delay: 300 },
+      { text: '', delay: 400 },
+
+      // Show the fix diff
+      { text: '$ git diff', cls: 'bold green', delay: 400 },
+      { text: '', delay: 200 },
+      { text: 'diff --git a/src/components/Counter.tsx b/src/components/Counter.tsx', cls: 'bold white', delay: 200 },
+      { text: 'index 8a2e3f1..b4c7d92 100644', cls: 'dim', delay: 100 },
+      { text: '--- a/src/components/Counter.tsx', cls: 'diff-del', delay: 100 },
+      { text: '+++ b/src/components/Counter.tsx', cls: 'diff-add', delay: 100 },
+      { text: '@@ -12,7 +12,7 @@ function Counter() {', cls: 'cyan', delay: 100 },
+      { text: '   function resetCounter() {', cls: '', delay: 80 },
+      { text: '-    // count = 0;  // BUG: forgot to reset variable', cls: 'diff-del', delay: 200 },
+      { text: '+    count = 0;     // FIX: properly reset the variable', cls: 'diff-add', delay: 200 },
+      { text: '     document.querySelector("#count").textContent = count;', cls: '', delay: 80 },
+      { text: '   }', cls: '', delay: 80 },
+      { text: '', delay: 400 },
+
+      // Commit the fix
+      { text: '$ git add -A && git commit -m "fix: reset counter variable in resetCounter()"', cls: 'bold green', delay: 500 },
+      { text: '[fix/counter-reset-bug e5b2a8d] fix: reset counter variable in resetCounter()', cls: '', delay: 400 },
+      { text: ' 1 file changed, 1 insertion(+), 1 deletion(-)', cls: '', delay: 200 },
+      { text: '', delay: 400 },
+
+      // Push branch
+      { text: '$ git push -u origin fix/counter-reset-bug', cls: 'bold green', delay: 400 },
+      { text: 'Enumerating objects: 5, done.', cls: 'dim', delay: 200 },
+      { text: 'Counting objects: 100% (5/5), done.', cls: 'dim', delay: 150 },
+      { text: 'Writing objects: 100% (3/3), 412 bytes | 412.00 KiB/s, done.', cls: 'dim', delay: 200 },
+      { text: '', delay: 200 },
+      { text: 'To https://github.com/saitejteratipally/bug-fix-verification-agent.git', cls: '', delay: 150 },
+      { text: ' * [new branch]      fix/counter-reset-bug -> fix/counter-reset-bug', cls: 'green', delay: 200 },
+      { text: '', delay: 500 },
+
+      // === SECTION 4: Create PR ===
+      { text: '━━━ Creating Pull Request ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '$ gh pr create --title "fix: Counter reset button not resetting to zero" \\', cls: 'bold green', delay: 300 },
+      { text: '    --body "## Bug\\nCounter reset button does not reset count to zero\\n\\n## Fix\\nAdded count = 0 in resetCounter()" \\', cls: 'bold green', delay: 150 },
+      { text: '    --label "bug"', cls: 'bold green', delay: 150 },
+      { text: '', delay: 600 },
+      { text: 'Creating pull request for fix/counter-reset-bug into main in saitejteratipally/bug-fix-verification-agent', cls: 'dim', delay: 400 },
+      { text: '', delay: 300 },
+      { text: 'https://github.com/saitejteratipally/bug-fix-verification-agent/pull/1', cls: 'link', delay: 500 },
+      { text: '', delay: 600 },
+
+      // === SECTION 5: Agent Auto-Triggers ===
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'box-line', delay: 400 },
+      { text: '║  🤖 Bug Fix Verification Agent — Auto-triggered by PR #1   ║', cls: 'box-line', delay: 100 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'box-line', delay: 100 },
+      { text: '', delay: 300 },
+      { text: '  ⚡ GitHub Actions workflow triggered...', cls: 'yellow', delay: 500 },
+      { text: '  📋 PR Label: bug  |  Title: fix: Counter reset...', cls: 'dim', delay: 300 },
+      { text: '', delay: 400 },
+
+      // Phase 1
+      { text: '  ━━ Phase 1: AI Test Generation ━━', cls: 'bold blue', delay: 400 },
+      { text: '  📝 Sending bug description to Claude...', cls: '', delay: 500 },
+      { text: '  ⏳ Generating Playwright test...', cls: 'dim', delay: 1000 },
+      { text: '  ✅ Test generated (28 lines)', cls: 'green', delay: 400 },
+      { text: '', delay: 300 },
+
+      // Phase 2
+      { text: '  ━━ Phase 2: Test Execution ━━', cls: 'bold blue', delay: 400 },
+      { text: '  🚀 Starting dev server...', cls: '', delay: 400 },
+      { text: '  ✅ Server ready at http://localhost:3000', cls: 'green', delay: 500 },
+      { text: '  🎬 Running test with video recording...', cls: '', delay: 800 },
+      { text: '  ✓  counter reset should work (1.8s)', cls: 'green bold', delay: 500 },
+      { text: '  ✅ Test PASSED on first attempt!', cls: 'green bold', delay: 400 },
+      { text: '', delay: 300 },
+
+      // Phase 3
+      { text: '  ━━ Phase 3: Claude Vision Analysis ━━', cls: 'bold blue', delay: 400 },
+      { text: '  🔍 Analyzing screenshot...', cls: '', delay: 600 },
+      { text: '  Assessment: "Counter correctly shows 0 after reset. Fix verified."', cls: 'cyan', delay: 300 },
+      { text: '  Confidence: HIGH', cls: 'green bold', delay: 200 },
+      { text: '', delay: 500 },
+
+      // === SECTION 6: Post to PR ===
+      { text: '━━━ Posting Results to PR #1 ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '$ gh pr comment 1 --body "## 🤖 Bug Fix Verification Results\\n\\n', cls: 'bold green', delay: 300 },
+      { text: '  **Status: ✅ PASSED**\\n', cls: 'green', delay: 100 },
+      { text: '  Test: PASSED (attempt 1/3)\\n', cls: '', delay: 100 },
+      { text: '  Vision: HIGH confidence\\n', cls: '', delay: 100 },
+      { text: '  Video: 📹 Attached as artifact\\n', cls: '', delay: 100 },
+      { text: '  Duration: 12.4s"', cls: '', delay: 100 },
+      { text: '', delay: 500 },
+      { text: 'https://github.com/saitejteratipally/bug-fix-verification-agent/pull/1#issuecomment-1', cls: 'link', delay: 500 },
+      { text: '', delay: 300 },
+      { text: '  ✅ Comment posted to PR #1', cls: 'green', delay: 300 },
+      { text: '  📎 Video artifact uploaded to GitHub Actions', cls: 'dim', delay: 200 },
+      { text: '  📎 Screenshots uploaded to GitHub Actions', cls: 'dim', delay: 200 },
+      { text: '', delay: 500 },
+
+      // === SECTION 7: Upload Artifacts ===
+      { text: '━━━ Uploading Artifacts ━━━', cls: 'bold blue', delay: 400 },
+      { text: '', delay: 200 },
+      { text: '  📹 Uploading video.webm (273 KB)...       ✅ done', cls: '', delay: 300 },
+      { text: '  📸 Uploading screenshots (3 files)...     ✅ done', cls: '', delay: 250 },
+      { text: '  📋 Uploading trace.zip (200 KB)...        ✅ done', cls: '', delay: 250 },
+      { text: '  📊 Uploading visual-report.json...        ✅ done', cls: '', delay: 250 },
+      { text: '', delay: 500 },
+
+      // === SECTION 8: Merge PR ===
+      { text: '━━━ Merging PR ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '$ gh pr merge 1 --squash --delete-branch', cls: 'bold green', delay: 400 },
+      { text: '', delay: 500 },
+      { text: '✓ Squashed and merged pull request #1', cls: 'green bold', delay: 400 },
+      { text: "✓ Deleted branch 'fix/counter-reset-bug'", cls: 'green', delay: 300 },
+      { text: '', delay: 600 },
+
+      // Final
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'green', delay: 400 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '║   🎉 COMPLETE — Bug Fixed, Verified, and Merged!            ║', cls: 'green bold', delay: 100 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '║   • Repo:   github.com/saitejteratipally/bug-fix-agent     ║', cls: 'green', delay: 100 },
+      { text: '║   • PR #1:  ✅ Merged (squash)                              ║', cls: 'green', delay: 100 },
+      { text: '║   • Agent:  ✅ Verified fix automatically                   ║', cls: 'green', delay: 100 },
+      { text: '║   • Video:  ✅ Recorded & attached                          ║', cls: 'green', delay: 100 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'green', delay: 200 },
+      { text: '', delay: 400 },
+      { text: '$ ▋', cls: 'green', delay: 0 },
+    ];
+
+    function playLines() {
+      let totalDelay = 0;
+      lines.forEach((line) => {
+        totalDelay += line.delay;
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'line' + (line.cls ? ' ' + line.cls : '');
+          div.textContent = line.text;
+          terminal.appendChild(div);
+          requestAnimationFrame(() => div.classList.add('visible'));
+          terminal.scrollTop = terminal.scrollHeight;
+        }, totalDelay);
+      });
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(playLines, 500);
+    });
+  </script>
+</body>
+</html>

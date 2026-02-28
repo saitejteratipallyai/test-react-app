@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Two-Agent Bug Fix Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 16px 24px;
+      overflow: hidden;
+    }
+    .header {
+      color: #58a6ff;
+      font-size: 11px;
+      margin-bottom: 6px;
+      opacity: 0.5;
+    }
+    #terminal {
+      height: calc(100vh - 40px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #terminal::-webkit-scrollbar { display: none; }
+    .line {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 0.12s, transform 0.12s;
+      min-height: 1.5em;
+    }
+    .line.visible { opacity: 1; transform: translateY(0); }
+    .green { color: #3fb950; }
+    .red { color: #f85149; }
+    .yellow { color: #d29922; }
+    .blue { color: #58a6ff; }
+    .cyan { color: #56d4dd; }
+    .purple { color: #bc8cff; }
+    .orange { color: #f0883e; }
+    .dim { color: #6e7681; }
+    .bold { font-weight: 700; }
+    .box-line { color: #58a6ff; }
+    .white { color: #f0f6fc; }
+    .link { color: #58a6ff; text-decoration: underline; }
+    .diff-add { color: #3fb950; background: #0d2818; }
+    .diff-del { color: #f85149; background: #2d1013; }
+    .agent1 { color: #f0883e; }
+    .agent2 { color: #58a6ff; }
+  </style>
+</head>
+<body>
+  <div class="header">TWO-AGENT SYSTEM — Bug Fix & Verification Demo</div>
+  <div id="terminal"></div>
+
+  <script>
+    const terminal = document.getElementById('terminal');
+
+    const lines = [
+      // Command
+      { text: '$ bug-fix-agent fix-and-verify --bug "Counter reset button does not reset to zero"', cls: 'bold green', delay: 0 },
+      { text: '', delay: 400 },
+
+      // Banner
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'box-line', delay: 500 },
+      { text: '║   🤖 Bug Fix Agent v2.0 — Two-Agent System                 ║', cls: 'box-line', delay: 80 },
+      { text: '║   Agent 1: 🔧 Bug Fixer    Agent 2: 🔬 Verifier           ║', cls: 'box-line', delay: 80 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'box-line', delay: 80 },
+      { text: '', delay: 300 },
+
+      // Config
+      { text: '  Bug:     Counter reset button does not reset to zero', cls: 'dim', delay: 200 },
+      { text: '  Model:   claude-sonnet-4-5-20250929', cls: 'dim', delay: 100 },
+      { text: '  Base:    http://localhost:3000', cls: 'dim', delay: 100 },
+      { text: '', delay: 400 },
+
+      // ═══ AGENT 1: BUG FIXER ═══
+      { text: '══════════════════════════════════════════════════════════════', cls: 'agent1', delay: 400 },
+      { text: '  🔧 AGENT 1: BUG FIXER', cls: 'agent1 bold', delay: 200 },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'agent1', delay: 100 },
+      { text: '', delay: 300 },
+
+      // Phase 0: Read context
+      { text: '  📖 Reading codebase context...', cls: '', delay: 400 },
+      { text: '  ✅ Found: codebase-context.md', cls: 'green', delay: 400 },
+      { text: '', delay: 200 },
+      { text: '  ┌─ codebase-context.md ───────────────────────────────────', cls: 'dim', delay: 200 },
+      { text: '  │ # Counter App', cls: 'cyan', delay: 80 },
+      { text: '  │ ## Architecture', cls: 'cyan', delay: 60 },
+      { text: '  │ - Single page app with vanilla JS', cls: '', delay: 60 },
+      { text: '  │ - Counter component with increment/decrement/reset', cls: '', delay: 60 },
+      { text: '  │ - All elements use data-testid attributes', cls: '', delay: 60 },
+      { text: '  │ ## Key Files', cls: 'cyan', delay: 60 },
+      { text: '  │ - public/index.html (main app)', cls: '', delay: 60 },
+      { text: '  └────────────────────────────────────────────────────────', cls: 'dim', delay: 150 },
+      { text: '', delay: 400 },
+
+      // Phase 0.5: Find relevant files
+      { text: '  🔍 Analyzing file tree to find relevant files...', cls: '', delay: 500 },
+      { text: '  ⏳ Sending file tree to Claude...', cls: 'dim', delay: 800 },
+      { text: '  ✅ Identified 1 relevant file:', cls: 'green', delay: 400 },
+      { text: '     → public/index.html (contains counter component & resetCounter function)', cls: 'cyan', delay: 200 },
+      { text: '', delay: 400 },
+
+      // Phase 1: Generate fix
+      { text: '  🧠 Generating fix with Claude AI...', cls: '', delay: 500 },
+      { text: '  ⏳ Analyzing source code...', cls: 'dim', delay: 1000 },
+      { text: '  ⏳ Identifying root cause...', cls: 'dim', delay: 800 },
+      { text: '', delay: 400 },
+      { text: '  💡 Root cause: "The resetCounter() function updates the DOM', cls: 'cyan', delay: 200 },
+      { text: '     with the count variable, but never resets count to 0.', cls: 'cyan', delay: 80 },
+      { text: '     The line count = 0 is commented out."', cls: 'cyan', delay: 80 },
+      { text: '', delay: 300 },
+      { text: '  ✅ Fix generated: Uncomment count = 0 in resetCounter()', cls: 'green', delay: 400 },
+      { text: '', delay: 200 },
+
+      // Show the diff
+      { text: '  ┌─ public/index.html (diff) ─────────────────────────────', cls: 'dim', delay: 200 },
+      { text: '  │  function resetCounter() {', cls: '', delay: 80 },
+      { text: '  │ -  // count = 0;  ← BUG: variable never reset', cls: 'diff-del', delay: 150 },
+      { text: '  │ +  count = 0;     ← FIX: properly reset variable', cls: 'diff-add', delay: 150 },
+      { text: '  │    document.querySelector(\'#count\').textContent = count;', cls: '', delay: 80 },
+      { text: '  │  }', cls: '', delay: 80 },
+      { text: '  └────────────────────────────────────────────────────────', cls: 'dim', delay: 200 },
+      { text: '', delay: 300 },
+
+      // Phase 2: Apply fix
+      { text: '  📝 Backing up original file...', cls: '', delay: 300 },
+      { text: '  📝 Applying fix to public/index.html...', cls: '', delay: 400 },
+      { text: '  ✅ Fix applied! (1 file changed)', cls: 'green bold', delay: 400 },
+      { text: '', delay: 500 },
+
+      // ═══ HANDOFF ═══
+      { text: '  ─── Handing off to Verification Agent ───', cls: 'yellow bold', delay: 400 },
+      { text: '', delay: 400 },
+
+      // ═══ AGENT 2: VERIFIER ═══
+      { text: '══════════════════════════════════════════════════════════════', cls: 'agent2', delay: 400 },
+      { text: '  🔬 AGENT 2: VERIFICATION', cls: 'agent2 bold', delay: 200 },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'agent2', delay: 100 },
+      { text: '', delay: 300 },
+
+      // Phase 3a: Generate test
+      { text: '  📝 Generating Playwright test from bug description...', cls: '', delay: 500 },
+      { text: '  ⏳ Claude writing test...', cls: 'dim', delay: 800 },
+      { text: '  ✅ Test generated (24 lines)', cls: 'green', delay: 400 },
+      { text: '', delay: 200 },
+
+      { text: '  ┌─ tests/generated/fix-verification.spec.ts ─────────────', cls: 'dim', delay: 200 },
+      { text: '  │ test(\'counter reset should reset to zero\', async ({ page }) => {', cls: 'purple', delay: 80 },
+      { text: '  │   await page.goto(\'/\');', cls: '', delay: 60 },
+      { text: '  │   for (let i = 0; i < 5; i++) {', cls: '', delay: 60 },
+      { text: '  │     await page.click(\'[data-testid="counter-increment"]\');', cls: 'orange', delay: 60 },
+      { text: '  │   }', cls: '', delay: 60 },
+      { text: '  │   await expect(counter).toHaveText(\'5\');', cls: 'yellow', delay: 60 },
+      { text: '  │   await page.click(\'[data-testid="counter-reset"]\');', cls: 'orange bold', delay: 60 },
+      { text: '  │   await expect(counter).toHaveText(\'0\');  // verify fix', cls: 'green bold', delay: 60 },
+      { text: '  │ });', cls: '', delay: 60 },
+      { text: '  └────────────────────────────────────────────────────────', cls: 'dim', delay: 200 },
+      { text: '', delay: 300 },
+
+      // Phase 3b: Run test
+      { text: '  🚀 Starting dev server...', cls: '', delay: 400 },
+      { text: '  ✅ Server ready at http://localhost:3000', cls: 'green', delay: 500 },
+      { text: '  🎬 Launching Chromium with video recording...', cls: '', delay: 400 },
+      { text: '  📹 Recording: ON  |  📸 Screenshots: ON', cls: 'dim', delay: 200 },
+      { text: '', delay: 300 },
+      { text: '  Running tests...', cls: '', delay: 700 },
+      { text: '', delay: 500 },
+      { text: '  ✓  counter reset should reset to zero (1.4s)', cls: 'green bold', delay: 400 },
+      { text: '', delay: 200 },
+      { text: '  ✅ Test PASSED on first attempt!', cls: 'green bold', delay: 400 },
+      { text: '', delay: 400 },
+
+      // Phase 3c: Claude Vision
+      { text: '  👁️ Sending screenshot to Claude Vision...', cls: '', delay: 500 },
+      { text: '  📸 Analyzing: test-results/fix-verification.png', cls: 'dim', delay: 500 },
+      { text: '', delay: 300 },
+      { text: '  Assessment: "Counter correctly displays 0 after reset click.', cls: 'cyan', delay: 200 },
+      { text: '  The fix is working as intended. No visual issues."', cls: 'cyan', delay: 80 },
+      { text: '  Confidence: HIGH ✅', cls: 'green bold', delay: 200 },
+      { text: '', delay: 500 },
+
+      // Artifacts
+      { text: '  ━━━ Artifacts ━━━', cls: 'bold blue', delay: 300 },
+      { text: '  📹 Video:       test-results/video.webm (273 KB)', cls: '', delay: 150 },
+      { text: '  📸 Screenshot:  test-results/fix-verification.png (32 KB)', cls: '', delay: 120 },
+      { text: '  📋 Trace:       test-results/trace.zip (200 KB)', cls: '', delay: 120 },
+      { text: '', delay: 500 },
+
+      // ═══ FINAL RESULT ═══
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'green', delay: 400 },
+      { text: '║                                                              ║', cls: 'green', delay: 40 },
+      { text: '║   ✅ BUG FIXED & VERIFIED                                   ║', cls: 'green bold', delay: 80 },
+      { text: '║                                                              ║', cls: 'green', delay: 40 },
+      { text: '║   Agent 1 (Fixer):    Fixed in 1 attempt                    ║', cls: 'green', delay: 80 },
+      { text: '║   Agent 2 (Verifier): PASSED — HIGH confidence             ║', cls: 'green', delay: 80 },
+      { text: '║   Files changed:      1 (public/index.html)                ║', cls: 'green', delay: 80 },
+      { text: '║   Duration:           14.2s                                 ║', cls: 'green', delay: 80 },
+      { text: '║   Video:              ✅ Recorded                           ║', cls: 'green', delay: 80 },
+      { text: '║                                                              ║', cls: 'green', delay: 40 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'green', delay: 150 },
+      { text: '', delay: 400 },
+
+      // Create PR
+      { text: '  📝 Creating PR with fix + video evidence...', cls: 'dim', delay: 500 },
+      { text: '  ✅ PR #4: fix: Counter reset button not resetting to zero', cls: 'green', delay: 400 },
+      { text: '  📎 Video + screenshots attached to PR', cls: 'dim', delay: 200 },
+      { text: '  🔗 https://github.com/saitejteratipallyai/bug-fix-verification-agent/pull/4', cls: 'link', delay: 300 },
+      { text: '', delay: 400 },
+      { text: '$ ▋', cls: 'green', delay: 0 },
+    ];
+
+    function playLines() {
+      let totalDelay = 0;
+      lines.forEach((line) => {
+        totalDelay += line.delay;
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'line' + (line.cls ? ' ' + line.cls : '');
+          div.textContent = line.text;
+          terminal.appendChild(div);
+          requestAnimationFrame(() => div.classList.add('visible'));
+          terminal.scrollTop = terminal.scrollHeight;
+        }, totalDelay);
+      });
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(playLines, 500);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bug Fix Verification Agent</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #1e1e2e; font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; color: #cdd6f4; overflow: hidden; }
+
+    .terminal { padding: 0; height: 100vh; display: flex; flex-direction: column; }
+
+    .titlebar {
+      background: #181825; padding: 8px 16px; display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid #313244;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-red { background: #f38ba8; }
+    .dot-yellow { background: #f9e2af; }
+    .dot-green { background: #a6e3a1; }
+    .titlebar-text { color: #6c7086; font-size: 12px; margin-left: 8px; }
+
+    .content {
+      flex: 1; padding: 16px 20px; overflow-y: auto; font-size: 14px; line-height: 1.6;
+    }
+
+    .line { opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s; white-space: pre-wrap; }
+    .line.visible { opacity: 1; transform: translateY(0); }
+
+    .green { color: #a6e3a1; }
+    .red { color: #f38ba8; }
+    .yellow { color: #f9e2af; }
+    .blue { color: #89b4fa; }
+    .purple { color: #cba6f7; }
+    .dim { color: #6c7086; }
+    .bold { font-weight: bold; }
+    .cyan { color: #94e2d5; }
+    .orange { color: #fab387; }
+    .pink { color: #f5c2e7; }
+
+    .cursor {
+      display: inline-block; width: 8px; height: 16px; background: #cdd6f4;
+      animation: blink 1s step-end infinite; vertical-align: text-bottom;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .box-line { color: #89b4fa; }
+    .separator { color: #313244; }
+
+    .status-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 3px;
+      font-weight: bold; font-size: 13px;
+    }
+    .badge-pass { background: #a6e3a1; color: #1e1e2e; }
+    .badge-fail { background: #f38ba8; color: #1e1e2e; }
+    .badge-running { background: #f9e2af; color: #1e1e2e; }
+
+    .code-block {
+      background: #11111b; border: 1px solid #313244; border-radius: 4px;
+      padding: 8px 12px; margin: 4px 0; font-size: 13px;
+    }
+
+    .progress-bar {
+      background: #313244; border-radius: 4px; height: 6px; width: 300px;
+      display: inline-block; overflow: hidden; vertical-align: middle;
+    }
+    .progress-fill {
+      background: #89b4fa; height: 100%; border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="titlebar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span class="titlebar-text">bug-fix-agent — ~/my-react-app</span>
+    </div>
+    <div class="content" id="terminal"></div>
+  </div>
+
+  <script>
+    const terminal = document.getElementById('terminal');
+    let lineIndex = 0;
+
+    const lines = [
+      // Command
+      { text: '$ npm run verify-fix -- --bug "Counter reset button does not reset to zero"', cls: 'bold green', delay: 0 },
+      { text: '', delay: 300 },
+
+      // Banner
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'box-line', delay: 600 },
+      { text: '║   🤖 Bug Fix Verification Agent                             ║', cls: 'box-line', delay: 100 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'box-line', delay: 100 },
+      { text: '', delay: 200 },
+
+      // Config
+      { text: '  Bug:     Counter reset button does not reset to zero', cls: 'dim', delay: 300 },
+      { text: '  Files:   src/components/Counter.tsx (auto-detected)', cls: 'dim', delay: 150 },
+      { text: '  Model:   claude-sonnet-4-5-20250929', cls: 'dim', delay: 150 },
+      { text: '  Base:    http://localhost:3000', cls: 'dim', delay: 150 },
+      { text: '', delay: 400 },
+
+      // Phase 1: Generate
+      { text: '━━━ Phase 1: AI Test Generation ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '  📝 Sending bug description to Claude...', cls: '', delay: 600 },
+      { text: '  ⏳ Generating Playwright test...', cls: 'dim', delay: 1200 },
+      { text: '', delay: 800 },
+      { text: '  ✅ Test generated (28 lines)', cls: 'green', delay: 500 },
+      { text: '', delay: 200 },
+
+      // Show generated test
+      { text: '  ┌─ tests/generated/fix-verification.spec.ts ─────────────────', cls: 'dim', delay: 300 },
+      { text: '  │ import { test, expect } from \'@playwright/test\';', cls: 'purple', delay: 100 },
+      { text: '  │', cls: 'dim', delay: 50 },
+      { text: '  │ test(\'counter reset should work\', async ({ page }) => {', cls: 'cyan', delay: 100 },
+      { text: '  │   await page.goto(\'/\');', cls: '', delay: 80 },
+      { text: '  │   // Increment counter to 5', cls: 'dim', delay: 80 },
+      { text: '  │   for (let i = 0; i < 5; i++) {', cls: '', delay: 80 },
+      { text: '  │     await page.click(\'[data-testid="counter-increment"]\');', cls: 'orange', delay: 80 },
+      { text: '  │   }', cls: '', delay: 80 },
+      { text: '  │   await expect(counterValue).toHaveText(\'5\');', cls: 'yellow', delay: 80 },
+      { text: '  │   await page.click(\'[data-testid="counter-reset"]\');', cls: 'orange bold', delay: 80 },
+      { text: '  │   await expect(counterValue).toHaveText(\'0\');  // ← verify fix', cls: 'green bold', delay: 80 },
+      { text: '  │ });', cls: '', delay: 80 },
+      { text: '  └────────────────────────────────────────────────────────────', cls: 'dim', delay: 200 },
+      { text: '', delay: 400 },
+
+      // Phase 2: Run test — FAIL
+      { text: '━━━ Phase 2: Test Execution (Attempt 1/3) ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '  🚀 Starting dev server...', cls: '', delay: 500 },
+      { text: '  ✅ Server ready at http://localhost:3000', cls: 'green', delay: 800 },
+      { text: '  🎬 Launching Chromium browser...', cls: '', delay: 600 },
+      { text: '  📹 Video recording: ON', cls: 'dim', delay: 200 },
+      { text: '  📸 Screenshot capture: ON', cls: 'dim', delay: 200 },
+      { text: '', delay: 300 },
+      { text: '  Running tests...', cls: '', delay: 800 },
+      { text: '', delay: 600 },
+      { text: '  ✘  counter reset should work', cls: 'red bold', delay: 400 },
+      { text: '', delay: 200 },
+      { text: '  Error: expect(locator).toHaveText(\'0\')', cls: 'red', delay: 200 },
+      { text: '  Expected: "0"', cls: 'green', delay: 100 },
+      { text: '  Received: "5"', cls: 'red', delay: 100 },
+      { text: '', delay: 200 },
+      { text: '  ❌ Test FAILED — counter still shows 5 after reset', cls: 'red bold', delay: 600 },
+      { text: '', delay: 600 },
+
+      // Self-healing
+      { text: '━━━ Phase 2: Self-Healing (Attempt 2/3) ━━━', cls: 'bold yellow', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '  🔧 Sending error back to Claude for analysis...', cls: 'yellow', delay: 800 },
+      { text: '  💡 Claude says: "The test is correct. The bug exists in the', cls: 'dim', delay: 600 },
+      { text: '     resetCounter() function — it updates the DOM but doesn\'t', cls: 'dim', delay: 100 },
+      { text: '     reset the count variable. Adding count = 0 fixes it."', cls: 'dim', delay: 100 },
+      { text: '', delay: 400 },
+      { text: '  🔧 Applying fix to src/components/Counter.tsx...', cls: 'yellow', delay: 600 },
+      { text: '', delay: 300 },
+
+      // Show the diff
+      { text: '  ┌─ src/components/Counter.tsx (diff) ────────────────────────', cls: 'dim', delay: 300 },
+      { text: '  │  function resetCounter() {', cls: '', delay: 100 },
+      { text: '  │ -  // count = 0;  ← BUG: variable not reset', cls: 'red', delay: 150 },
+      { text: '  │ +  count = 0;     ← FIX: reset the variable', cls: 'green bold', delay: 150 },
+      { text: '  │    document.querySelector(...).textContent = count;', cls: '', delay: 100 },
+      { text: '  │  }', cls: '', delay: 100 },
+      { text: '  └────────────────────────────────────────────────────────────', cls: 'dim', delay: 300 },
+      { text: '', delay: 400 },
+
+      // Re-run — PASS
+      { text: '  🏃 Re-running test with fix applied...', cls: '', delay: 600 },
+      { text: '  🎬 Recording browser session...', cls: 'dim', delay: 400 },
+      { text: '', delay: 800 },
+      { text: '  ✓  counter reset should work (1.2s)', cls: 'green bold', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '  ✅ Test PASSED!', cls: 'green bold', delay: 500 },
+      { text: '', delay: 600 },
+
+      // Phase 3: Visual Analysis
+      { text: '━━━ Phase 3: Claude Vision Analysis ━━━', cls: 'bold blue', delay: 500 },
+      { text: '', delay: 200 },
+      { text: '  🔍 Sending screenshot to Claude Vision...', cls: '', delay: 800 },
+      { text: '  📸 Analyzing: test-results/fix-verification.png', cls: 'dim', delay: 600 },
+      { text: '', delay: 400 },
+      { text: '  Assessment: "The UI renders correctly. The counter displays 0', cls: 'cyan', delay: 300 },
+      { text: '  after the reset button was clicked. No visual issues detected.', cls: 'cyan', delay: 100 },
+      { text: '  The fix appears to be working as intended."', cls: 'cyan', delay: 100 },
+      { text: '  Confidence: HIGH', cls: 'green bold', delay: 200 },
+      { text: '', delay: 600 },
+
+      // Phase 4: Artifacts
+      { text: '━━━ Phase 4: Artifacts ━━━', cls: 'bold blue', delay: 400 },
+      { text: '', delay: 200 },
+      { text: '  📹 Video:       test-results/video.webm (273 KB)', cls: '', delay: 200 },
+      { text: '  📸 Screenshot:  test-results/fix-verification.png (32 KB)', cls: '', delay: 150 },
+      { text: '  📋 Trace:       test-results/trace.zip (200 KB)', cls: '', delay: 150 },
+      { text: '  📊 Report:      test-results/visual-report.json', cls: '', delay: 150 },
+      { text: '', delay: 500 },
+
+      // Final result
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'green', delay: 400 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '║   Result: ✅ BUG FIX VERIFIED                                ║', cls: 'green bold', delay: 100 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '║   • Test:     PASSED (attempt 2/3)                           ║', cls: 'green', delay: 100 },
+      { text: '║   • Vision:   HIGH confidence                               ║', cls: 'green', delay: 100 },
+      { text: '║   • Duration: 12.4s                                          ║', cls: 'green', delay: 100 },
+      { text: '║   • Video:    ✅ Recorded                                    ║', cls: 'green', delay: 100 },
+      { text: '║                                                              ║', cls: 'green', delay: 50 },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'green', delay: 200 },
+      { text: '', delay: 400 },
+
+      // PR comment
+      { text: '  📝 Posting results to PR #142...', cls: 'dim', delay: 600 },
+      { text: '  ✅ Comment posted: github.com/yourname/app/pull/142#comment', cls: 'green', delay: 400 },
+      { text: '  📎 Video artifact uploaded to GitHub Actions', cls: 'dim', delay: 300 },
+      { text: '', delay: 400 },
+      { text: '$ ▋', cls: 'green', delay: 0 },
+    ];
+
+    // Auto-play on load
+    window.addEventListener('load', () => {
+      setTimeout(playLines, 500);
+    });
+
+    // Also allow manual trigger
+    window.startDemo = playLines;
+
+    function playLines() {
+      let totalDelay = 0;
+
+      lines.forEach((line, i) => {
+        totalDelay += line.delay;
+
+        setTimeout(() => {
+          const div = document.createElement('div');
+          div.className = 'line ' + (line.cls || '');
+          div.innerHTML = line.text || '&nbsp;';
+
+          terminal.appendChild(div);
+
+          // Trigger animation
+          requestAnimationFrame(() => {
+            div.classList.add('visible');
+          });
+
+          // Auto-scroll
+          terminal.scrollTop = terminal.scrollHeight;
+        }, totalDelay);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test App - Bug Fix Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #f5f5f5; }
+    h1 { margin-bottom: 20px; color: #333; }
+    .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin: 4px; }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-danger { background: #dc3545; color: white; }
+    input, textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; width: 100%; margin-bottom: 8px; }
+    .counter { font-size: 48px; font-weight: bold; color: #007bff; text-align: center; padding: 20px; }
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu { display: none; position: absolute; background: white; border: 1px solid #ddd; border-radius: 4px; min-width: 160px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 1000; }
+    .dropdown-menu.show { display: block; }
+    .dropdown-item { padding: 8px 16px; cursor: pointer; }
+    .dropdown-item:hover { background: #f0f0f0; }
+    .todo-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .todo-item.completed span { text-decoration: line-through; color: #999; }
+    .hidden { display: none; }
+    .form-message { margin-top: 8px; padding: 8px; border-radius: 4px; }
+    .form-message.success { background: #d4edda; color: #155724; }
+    .form-message.error { background: #f8d7da; color: #721c24; }
+    .bug-banner { background: #f8d7da; color: #721c24; padding: 12px 20px; border-radius: 4px; margin-bottom: 16px; border: 1px solid #f5c6cb; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="bug-banner" data-testid="bug-banner">🐛 BUG: Counter reset button is broken — does not reset to zero!</div>
+
+  <h1 data-testid="app-title">Bug Fix Demo App</h1>
+
+  <!-- Counter Component — BUG: reset doesn't work -->
+  <div class="card" data-testid="counter-card">
+    <h2>Counter</h2>
+    <div class="counter" data-testid="counter-value">0</div>
+    <div style="text-align: center;">
+      <button class="btn-primary" data-testid="counter-increment" onclick="increment()">+</button>
+      <button class="btn-primary" data-testid="counter-decrement" onclick="decrement()">-</button>
+      <button class="btn-danger" data-testid="counter-reset" onclick="resetCounter()">Reset</button>
+    </div>
+  </div>
+
+  <!-- Dropdown Component -->
+  <div class="card" data-testid="dropdown-card">
+    <h2>Dropdown Menu</h2>
+    <div class="dropdown">
+      <button class="btn-primary" data-testid="dropdown-toggle" onclick="toggleDropdown()">Select Option</button>
+      <div class="dropdown-menu" data-testid="dropdown-menu" id="dropdownMenu">
+        <div class="dropdown-item" data-testid="dropdown-item-1" onclick="selectOption('Option 1')">Option 1</div>
+        <div class="dropdown-item" data-testid="dropdown-item-2" onclick="selectOption('Option 2')">Option 2</div>
+        <div class="dropdown-item" data-testid="dropdown-item-3" onclick="selectOption('Option 3')">Option 3</div>
+      </div>
+    </div>
+    <p data-testid="dropdown-selected" style="margin-top: 8px;">Selected: <strong>None</strong></p>
+  </div>
+
+  <!-- Form Component -->
+  <div class="card" data-testid="form-card">
+    <h2>Contact Form</h2>
+    <form data-testid="contact-form" onsubmit="submitForm(event)">
+      <input type="text" data-testid="form-name" placeholder="Your name" required />
+      <input type="email" data-testid="form-email" placeholder="Your email" required />
+      <textarea data-testid="form-message" placeholder="Your message" rows="3" required></textarea>
+      <button type="submit" class="btn-primary" data-testid="form-submit">Send Message</button>
+      <div id="formResult" class="form-message hidden" data-testid="form-result"></div>
+    </form>
+  </div>
+
+  <script>
+    // Counter — BUG: resetCounter does NOT reset to 0
+    let count = 0;
+    function increment() {
+      count++;
+      document.querySelector('[data-testid="counter-value"]').textContent = count;
+    }
+    function decrement() {
+      count--;
+      document.querySelector('[data-testid="counter-value"]').textContent = count;
+    }
+    function resetCounter() {
+      count = 0;
+      document.querySelector('[data-testid="counter-value"]').textContent = count;
+    }
+
+    // Dropdown
+    function toggleDropdown() {
+      document.getElementById('dropdownMenu').classList.toggle('show');
+    }
+    function selectOption(option) {
+      document.querySelector('[data-testid="dropdown-selected"] strong').textContent = option;
+      document.getElementById('dropdownMenu').classList.remove('show');
+    }
+    document.addEventListener('click', function(e) {
+      const dropdown = document.querySelector('.dropdown');
+      if (!dropdown.contains(e.target)) {
+        document.getElementById('dropdownMenu').classList.remove('show');
+      }
+    });
+
+    // Form
+    function submitForm(e) {
+      e.preventDefault();
+      const name = document.querySelector('[data-testid="form-name"]').value;
+      const email = document.querySelector('[data-testid="form-email"]').value;
+      const message = document.querySelector('[data-testid="form-message"]').value;
+      const result = document.getElementById('formResult');
+      if (name && email && message) {
+        result.className = 'form-message success';
+        result.textContent = 'Message sent successfully!';
+        result.classList.remove('hidden');
+        e.target.reset();
+      } else {
+        result.className = 'form-message error';
+        result.textContent = 'Please fill in all fields.';
+        result.classList.remove('hidden');
+      }
+    }
+  </script>
+</body>
+</html>

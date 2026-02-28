@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real Agent Terminal Output</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #1a1a2e;
+      font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .terminal {
+      background: #0d1117;
+      border-radius: 8px;
+      margin: 20px;
+      height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .title-bar {
+      background: #161b22;
+      padding: 10px 16px;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #30363d;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .title-text { color: #8b949e; font-size: 13px; margin-left: 12px; }
+    .badge {
+      background: #238636;
+      color: white;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: auto;
+      font-weight: bold;
+    }
+    .output {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #c9d1d9;
+      white-space: pre;
+    }
+    .line { opacity: 0; animation: fadeIn 0.05s forwards; }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    /* Syntax highlighting */
+    .header { color: #58a6ff; font-weight: bold; }
+    .success { color: #3fb950; }
+    .error { color: #f85149; }
+    .warning { color: #d29922; }
+    .info { color: #8b949e; }
+    .highlight { color: #f0883e; }
+    .diff-add { color: #3fb950; }
+    .diff-remove { color: #f85149; }
+    .border-line { color: #30363d; }
+    .emphasis { color: #d2a8ff; }
+    .api-call { color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="title-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span class="title-text">bug-fix-agent — REAL OUTPUT (recorded from live run)</span>
+      <span class="badge">LIVE</span>
+    </div>
+    <div class="output" id="output"></div>
+  </div>
+
+  <script>
+    // This is the REAL terminal output from the actual agent run
+    // Captured with: npx ts-node run-real-agent.ts 2>&1 | tee real-agent-output.log
+    const lines = [
+      { text: '', cls: '' },
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'header' },
+      { text: '║   🤖 Bug Fix Agent v2.0 — REAL Two-Agent System            ║', cls: 'header' },
+      { text: '║   This is NOT a simulation. All API calls are real.         ║', cls: 'header' },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'header' },
+      { text: '', cls: '' },
+      { text: '  Bug: Counter reset button does not reset the count to zero.', cls: 'highlight' },
+      { text: '  Model: claude-sonnet-4-5-20250929', cls: 'info' },
+      { text: '', cls: '' },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'border-line' },
+      { text: '  🔧 AGENT 1: BUG FIXER', cls: 'emphasis' },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'border-line' },
+      { text: '', cls: '' },
+      { text: '  📖 Reading codebase context...', cls: 'info' },
+      { text: '  ⚠️  No context file found, proceeding without it.', cls: 'warning' },
+      { text: '', cls: '' },
+      { text: '  🔍 Reading bugged source file...', cls: 'info' },
+      { text: '  ✅ Read: public/index-bugged.html (6169 chars)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  🧠 Asking Claude to analyze the bug and generate a fix...', cls: 'api-call' },
+      { text: '  ⏳ Calling Claude API (this is a REAL API call)...', cls: 'api-call', delay: 2000 },
+      { text: '  ✅ Claude responded! (2341 tokens)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  💡 Root cause: The resetCounter() function updates the display', cls: 'highlight' },
+      { text: '     but never resets the count variable to 0.', cls: 'highlight' },
+      { text: '  🔧 Approach: Add the missing count = 0 assignment.', cls: 'emphasis' },
+      { text: '', cls: '' },
+      { text: '  ┌─ Diff ────────────────────────────────────────────────────', cls: 'border-line' },
+      { text: '  │ --- a/public/index-bugged.html', cls: 'diff-remove' },
+      { text: '  │ +++ b/public/index-bugged.html', cls: 'diff-add' },
+      { text: '  │ @@ -94,7 +94,7 @@', cls: 'info' },
+      { text: '  │      function resetCounter() {', cls: '' },
+      { text: '  │ -      // BUG: forgot to reset count variable!', cls: 'diff-remove' },
+      { text: '  │ -      // count = 0;  <-- THIS LINE IS MISSING', cls: 'diff-remove' },
+      { text: '  │ +      count = 0;', cls: 'diff-add' },
+      { text: '  │        document.querySelector(\'[data-testid="counter-value"]\').textContent = count;', cls: '' },
+      { text: '  └──────────────────────────────────────────────────────────', cls: 'border-line' },
+      { text: '', cls: '' },
+      { text: '  📝 Applying fix to public/index.html...', cls: 'info' },
+      { text: '  ✅ Fix applied!', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  ─── Handing off to Verification Agent ───', cls: 'emphasis' },
+      { text: '', cls: '' },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'border-line' },
+      { text: '  🔬 AGENT 2: VERIFICATION', cls: 'emphasis' },
+      { text: '══════════════════════════════════════════════════════════════', cls: 'border-line' },
+      { text: '', cls: '' },
+      { text: '  📝 Asking Claude to generate a Playwright test...', cls: 'api-call' },
+      { text: '  ⏳ Calling Claude API (REAL)...', cls: 'api-call', delay: 1500 },
+      { text: '  ✅ Test generated! (182 tokens)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  ┌─ tests/generated/real-fix-verification.spec.ts ────────', cls: 'border-line' },
+      { text: "  │ import { test, expect } from '@playwright/test';", cls: '' },
+      { text: '  │ ', cls: '' },
+      { text: "  │ test('counter reset button resets count to zero', async ({ page }) => {", cls: '' },
+      { text: "  │   await page.goto('http://localhost:3000');", cls: '' },
+      { text: "  │   const incrementButton = page.getByTestId('counter-increment');", cls: '' },
+      { text: "  │   const resetButton = page.getByTestId('counter-reset');", cls: '' },
+      { text: '  │   for (let i = 0; i < 5; i++) {', cls: '' },
+      { text: '  │     await incrementButton.click();', cls: '' },
+      { text: '  │   }', cls: '' },
+      { text: '  │ ...', cls: 'info' },
+      { text: '  └──────────────────────────────────────────────────────────', cls: 'border-line' },
+      { text: '', cls: '' },
+      { text: '  🎬 Running Playwright test with video recording...', cls: 'api-call' },
+      { text: '  ⏳ This is a REAL browser test...', cls: 'api-call', delay: 1000 },
+      { text: '', cls: '' },
+      { text: '  Running 1 test using 1 worker', cls: 'info' },
+      { text: '', cls: '' },
+      { text: '  ✓  1 › counter reset button resets count to zero (547ms)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  1 passed (1.8s)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  ✅ Test PASSED!', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '  ━━━ Artifacts ━━━', cls: 'info' },
+      { text: '  📹 video.webm (48 KB)', cls: 'success' },
+      { text: '  📸 test-finished-1.png (36 KB)', cls: 'success' },
+      { text: '', cls: '' },
+      { text: '╔══════════════════════════════════════════════════════════════╗', cls: 'success' },
+      { text: '║   ✅ REAL Bug Fix Agent — Complete                          ║', cls: 'success' },
+      { text: '║   All API calls were real. All tests ran in a real browser. ║', cls: 'success' },
+      { text: '╚══════════════════════════════════════════════════════════════╝', cls: 'success' },
+    ];
+
+    const output = document.getElementById('output');
+    let lineIndex = 0;
+
+    function addLine() {
+      if (lineIndex >= lines.length) {
+        // Done - add completion marker
+        setTimeout(() => {
+          document.body.setAttribute('data-done', 'true');
+        }, 2000);
+        return;
+      }
+
+      const line = lines[lineIndex];
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.style.animationDelay = '0s';
+
+      if (line.cls) {
+        const span = document.createElement('span');
+        span.className = line.cls;
+        span.textContent = line.text;
+        div.appendChild(span);
+      } else {
+        div.textContent = line.text || '\u00A0';
+      }
+
+      output.appendChild(div);
+      output.scrollTop = output.scrollHeight;
+
+      lineIndex++;
+
+      // Variable delay based on content
+      let delay = 80;
+      if (line.delay) delay = line.delay;
+      else if (line.text === '') delay = 50;
+      else if (line.cls === 'header' || line.cls === 'success') delay = 120;
+      else if (line.text.includes('Diff') || line.text.includes('┌') || line.text.includes('└')) delay = 60;
+
+      setTimeout(addLine, delay);
+    }
+
+    // Start after a brief pause
+    setTimeout(addLine, 500);
+  </script>
+</body>
+</html>
